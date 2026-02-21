@@ -28,13 +28,27 @@ const AIChat = () => {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isAITyping]); 
+  }, [messages, isAITyping]);
 
   useEffect(() => {
-    axiosInstance.get("/ai-history").then((res: any) => {
-      console.log(res);
-      setMessages(res.data.messages);
-    });
+    axiosInstance
+      .get("/ai-history")
+      .then((res: any) => {
+        if (res.data.messages && res.data.messages.length > 0) {
+          const mappedMessages: Message[] = res.data.messages.map((m: any) => ({
+            id: m.id.toString(),
+            content: m.content,
+            sender: m.isAI ? "VentBot" : "user",
+            timestamp: new Date(m.createdAt),
+            isAI: m.isAI,
+            personality: m.personality,
+          }));
+          setMessages(mappedMessages);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load AI history:", err);
+      });
   }, []);
 
   const sendMessage = async (content: string) => {

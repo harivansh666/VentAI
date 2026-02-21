@@ -7,11 +7,12 @@ export const aiChatController = async (req: Request, res: Response) => {
   try {
     const { prompt, personality, rooms } = req.body;
     const userId = req.user;
-
+    console.log(userId);
     // save user message
     await db.insert(messages).values({
       content: prompt,
-      senderId: userId,
+      senderId: userId as number,
+      userId: userId as number,
       isAI: false,
     });
 
@@ -24,6 +25,7 @@ export const aiChatController = async (req: Request, res: Response) => {
 
     await db.insert(messages).values({
       content: aiResponse,
+      userId: userId as number,
       personality: personality,
       isAI: true,
     });
@@ -45,8 +47,9 @@ export const aiChatHistoryController = async (
     const userId = req.user;
     console.log(userId);
     const chatMessages = await db.query.messages.findMany({
-      where: (m, { eq }) => eq(m.senderId, userId as number),
-      orderBy: (m, { desc }) => [desc(m.createdAt)],
+      where: (m, { eq, and, isNull }) =>
+        and(eq(m.userId, userId as number), isNull(m.roomId)),
+      orderBy: (m, { asc }) => [asc(m.createdAt)],
     });
     console.log(chatMessages);
     return res.status(200).json({ messages: chatMessages });

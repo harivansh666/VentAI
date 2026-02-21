@@ -17,12 +17,18 @@ declare global {
   }
 }
 
-export const protect = async (req: Request, res: Response, next: NextFunction) => {
+export const protect = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const token = req.cookies.jwt;
 
     if (!token) {
-      return res.status(401).json({ error: "Unauthorized - No Token Provided" });
+      return res
+        .status(401)
+        .json({ error: "Unauthorized - No Token Provided" });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as DecodedToken;
@@ -31,18 +37,22 @@ export const protect = async (req: Request, res: Response, next: NextFunction) =
       return res.status(401).json({ error: "Unauthorized - Invalid Token" });
     }
 
-    const [user] = await db.select({
+    const [user] = await db
+      .select({
         id: users.id,
         nickname: users.nickname,
         email: users.email,
         avatar: users.avatar,
-    }).from(users).where(eq(users.id, decoded.userId)).limit(1);
+      })
+      .from(users)
+      .where(eq(users.id, decoded.userId))
+      .limit(1);
 
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
-    req.user = user;
+    req.user = user.id;
     next();
   } catch (error: any) {
     console.log("Error in protect middleware", error.message);

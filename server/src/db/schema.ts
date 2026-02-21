@@ -28,6 +28,7 @@ export const messages = pgTable("messages", {
   id: serial("id").primaryKey(),
   content: text("content").notNull(),
   senderId: integer("sender_id").references(() => users.id),
+  userId: integer("user_id").references(() => users.id),
   roomId: integer("room_id").references(() => rooms.id),
   isAI: boolean("is_ai").default(false),
   personality: text("personality"), // comfort, mentor, savage
