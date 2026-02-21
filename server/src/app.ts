@@ -9,25 +9,28 @@ dotenv.config();
 
 const app: Express = express();
 
-
 // Middleware
-app.use(cors({
-  origin: "http://localhost:8080",
-  credentials: true,
-}
-));
+app.use(
+  cors({
+    origin: "http://localhost:8080",
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // Routes
 import authRoutes from "./routes/auth.routes";
+import aiChatRoutes from "./routes/aiChat.routes";
+
 app.use("/api/auth", authRoutes);
+app.use("/api", aiChatRoutes);
+
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date() });
 });
 
-// We will add routes here later
 // app.use("/api/auth", authRoutes);
 // app.use("/api/chat", chatRoutes);
 

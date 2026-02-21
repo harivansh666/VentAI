@@ -1,4 +1,11 @@
-import { pgTable, serial, text, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  integer,
+  boolean,
+} from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -33,5 +40,17 @@ export const moodLogs = pgTable("mood_logs", {
   mood: integer("mood").notNull(), // 1-5
   emoji: text("emoji"),
   note: text("note"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const aiChatHistory = pgTable("ai_chat_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  userPrompt: text("user_prompt").notNull(),
+  botResponse: text("bot_response").notNull(),
+  personality: text("personality").notNull(),
+  moodAtTime: integer("mood_at_time"),
   createdAt: timestamp("created_at").defaultNow(),
 });

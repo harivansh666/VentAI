@@ -15,15 +15,30 @@ const client = wrappers.wrapSDK(geminiClient, {
 });
 
 // Make a traced call - tracing happens automatically
-export const generateContent = async ({
+export const generateContentfun = async ({
   prompt,
   personality = "COMFORT",
-}: GenerateContentParams) => {
-  console.log(`Generating content with ${personality} personality...`);
+  rooms = "",
+}: GenerateContentParams): Promise<string> => {
+  try {
+    console.log(`Generating content with ${personality} personality...`);
 
-  const response = await client.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: prompt,
-  });
-  console.log(response.text);
+    const response = await client.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: {
+        maxOutputTokens: 1000,
+      },
+      contents: [prompt, rooms],
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new Error("AI response text is empty or undefined");
+    }
+
+    return text;
+  } catch (error) {
+    console.error("Error generating content:", error);
+    throw error;
+  }
 };

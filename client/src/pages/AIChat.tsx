@@ -10,6 +10,7 @@ import PersonalitySwitcher from "@/components/ai/PersonalitySwitcher";
 import CheerUpButton from "@/components/ai/CheerUpButton";
 import MoodChartCard from "@/components/mood/MoodChartCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import axiosInstance from "@/config/axios";
 
 const AIChat = () => {
   const { personality, nickname, isAITyping, setIsAITyping } = useAppStore();
@@ -27,7 +28,14 @@ const AIChat = () => {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isAITyping]);
+  }, [messages, isAITyping]); 
+
+  useEffect(() => {
+    axiosInstance.get("/ai-history").then((res: any) => {
+      console.log(res);
+      setMessages(res.data.messages);
+    });
+  }, []);
 
   const sendMessage = async (content: string) => {
     const userMsg: Message = {
@@ -38,21 +46,25 @@ const AIChat = () => {
       status: "sent",
     };
     setMessages((prev) => [...prev, userMsg]);
+
     setIsAITyping(true);
 
     try {
-      const response = await getAIResponse(content, personality);
+      const response = await axiosInstance.post("/ai-chat", {
+        prompt: content,
+        personality,
+      });
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
-        content: response,
+        content: response.data.aiResponse,
         sender: "VentBot",
         timestamp: new Date(),
         isAI: true,
         personality,
       };
       setMessages((prev) => [...prev, aiMsg]);
-    } catch {
-      // handle error
+    } catch (error) {
+      console.log(error);
     } finally {
       setIsAITyping(false);
     }
@@ -94,7 +106,11 @@ const AIChat = () => {
             <div ref={bottomRef} />
           </div>
         </ScrollArea>
-        <MessageInput onSend={sendMessage} disabled={isAITyping} placeholder="vent away..." />
+        <MessageInput
+          onSend={sendMessage}
+          disabled={isAITyping}
+          placeholder="vent away..."
+        />
       </div>
 
       {/* Right Panel */}
