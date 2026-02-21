@@ -21,11 +21,16 @@ const ChatHeader = () => {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="font-display font-semibold text-sm">VentBot</h2>
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-accent/30 text-accent">
+            <Badge
+              variant="outline"
+              className="text-[10px] px-1.5 py-0 border-accent/30 text-accent"
+            >
               AI {personalityEmoji[personality]}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground">always online • {personality} mode</p>
+          <p className="text-xs text-muted-foreground">
+            always online • {personality} mode
+          </p>
         </div>
         <div className="ml-auto w-2 h-2 rounded-full bg-online" />
       </div>

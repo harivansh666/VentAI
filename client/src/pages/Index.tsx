@@ -1,18 +1,23 @@
 import { useAppStore } from "@/stores/useAppStore";
 import AppSidebar from "@/components/layout/AppSidebar";
-import AuthPage from "@/pages/AuthPage";
+// import AuthPage from "@/pages/AuthPage";
 import AIChat from "@/pages/AIChat";
 import RoomChat from "@/pages/RoomChat";
 import MoodPage from "@/pages/MoodPage";
+import FriendsChat from "@/pages/FriendsChat";
+import MemeSwipe from "@/pages/MemeSwipe";
+import Signin from "./Signin";
 
 const Index = () => {
   const { isAuthenticated, activeView, activeRoomId } = useAppStore();
 
-  if (!isAuthenticated) return <AuthPage />;
+  if (!isAuthenticated) return <Signin />;
 
   const renderContent = () => {
     if (activeView === "room-chat" && activeRoomId) return <RoomChat />;
     if (activeView === "mood") return <MoodPage />;
+    if (activeView === "friends-chat") return <FriendsChat />;
+    if (activeView === "meme-swipe") return <MemeSwipe />;
     return <AIChat />;
   };
 

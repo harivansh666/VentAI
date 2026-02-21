@@ -40,12 +40,16 @@ interface AppState {
   setPersonality: (p: Personality) => void;
 
   // Active view
-  activeView: "ai-chat" | "room-chat" | "mood";
-  setActiveView: (v: "ai-chat" | "room-chat" | "mood") => void;
+  activeView: "ai-chat" | "room-chat" | "mood" | "friends-chat" | "meme-swipe";
+  setActiveView: (
+    v: "ai-chat" | "room-chat" | "mood" | "friends-chat" | "meme-swipe",
+  ) => void;
 
-  // Active room
+  // Active room / friend
   activeRoomId: string | null;
   setActiveRoomId: (id: string | null) => void;
+  activeFriendId: string | null;
+  setActiveFriendId: (id: string | null) => void;
 
   // Typing
   isAITyping: boolean;
@@ -60,15 +64,36 @@ interface AppState {
   checkMidnight: () => void;
 }
 
-const AVATARS = ["😎", "🤖", "👻", "🦊", "🐸", "🌸", "⚡", "🔥", "💀", "🎭", "🧠", "🌙", "🎯", "🫠", "🤡", "👽", "🦄", "🍄"];
+const AVATARS = [
+  "😎",
+  "🤖",
+  "👻",
+  "🦊",
+  "🐸",
+  "🌸",
+  "⚡",
+  "🔥",
+  "💀",
+  "🎭",
+  "🧠",
+  "🌙",
+  "🎯",
+  "🫠",
+  "🤡",
+  "👽",
+  "🦄",
+  "🍄",
+];
 
-export const getRandomAvatar = () => AVATARS[Math.floor(Math.random() * AVATARS.length)];
+export const getRandomAvatar = () =>
+  AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
 export const useAppStore = create<AppState>((set) => ({
   nickname: "",
   avatar: "",
   isAuthenticated: false,
-  setAuth: (nickname, avatar) => set({ nickname, avatar, isAuthenticated: true }),
+  setAuth: (nickname, avatar) =>
+    set({ nickname, avatar, isAuthenticated: true }),
   logout: () => set({ nickname: "", avatar: "", isAuthenticated: false }),
 
   personality: "comfort",
@@ -79,6 +104,8 @@ export const useAppStore = create<AppState>((set) => ({
 
   activeRoomId: null,
   setActiveRoomId: (id) => set({ activeRoomId: id }),
+  activeFriendId: null,
+  setActiveFriendId: (id) => set({ activeFriendId: id }),
 
   isAITyping: false,
   setIsAITyping: (v) => set({ isAITyping: v }),

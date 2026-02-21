@@ -1,30 +1,43 @@
-import express from "express";
-import type { Express, Request, Response } from "express";
+import express, { type Express } from "express";
 import cors from "cors";
+import { createServer, type Server as HttpServer } from "http";
+import { Server as SocketIOServer } from "socket.io";
+import cookieParser from "cookie-parser";
+import * as dotenv from "dotenv";
+
+dotenv.config();
 
 const app: Express = express();
-const PORT = process.env.PORT || 3000;
+
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: "http://localhost:8080",
+  credentials: true,
+}
+));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // Routes
-app.get("/", (req: Request, res: Response) => {
-  res.json({ message: "Server is running" });
+import authRoutes from "./routes/auth.routes";
+app.use("/api/auth", authRoutes);
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", timestamp: new Date() });
 });
 
-app.get("/api/health", (req: Request, res: Response) => {
-  res.json({ status: "healthy" });
+// We will add routes here later
+// app.use("/api/auth", authRoutes);
+// app.use("/api/chat", chatRoutes);
+
+const httpServer: HttpServer = createServer(app);
+const io: SocketIOServer = new SocketIOServer(httpServer, {
+  cors: {
+    origin: "http://localhost:8080", // Adjust for production
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
 });
 
-// 404 handler
-app.use((req: Request, res: Response) => {
-  res.status(404).json({ error: "Route not found" });
-});
-
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+export { app, httpServer, io };

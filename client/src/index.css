@@ -1,8 +1,7 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
 
 @layer base {
   :root {
@@ -68,14 +67,21 @@
     @apply bg-background text-foreground font-body antialiased;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-display;
   }
 }
 
 @layer utilities {
   .ai-glow {
-    box-shadow: 0 0 20px hsl(var(--ai-glow) / 0.15), 0 0 60px hsl(var(--ai-glow) / 0.05);
+    box-shadow:
+      0 0 20px hsl(var(--ai-glow) / 0.15),
+      0 0 60px hsl(var(--ai-glow) / 0.05);
   }
 
   .ai-glow-text {
@@ -83,7 +89,9 @@
   }
 
   .savage-glow {
-    box-shadow: 0 0 20px hsl(var(--savage) / 0.2), 0 0 60px hsl(var(--savage) / 0.08);
+    box-shadow:
+      0 0 20px hsl(var(--savage) / 0.2),
+      0 0 60px hsl(var(--savage) / 0.08);
   }
 
   .glass {

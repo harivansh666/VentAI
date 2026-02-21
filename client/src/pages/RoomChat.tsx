@@ -46,7 +46,10 @@ const RoomChat = () => {
             <div ref={bottomRef} />
           </div>
         </ScrollArea>
-        <MessageInput onSend={sendMessage} placeholder={`message #${room.name}...`} />
+        <MessageInput
+          onSend={sendMessage}
+          placeholder={`message #${room.name}...`}
+        />
       </div>
 
       {/* Right Panel */}
