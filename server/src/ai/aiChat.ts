@@ -26,7 +26,7 @@ export const generateContentfun = async ({
     const response = await client.models.generateContent({
       model: "gemini-2.5-flash",
       config: {
-        maxOutputTokens: 1000,
+        maxOutputTokens: 2000,
       },
       contents: [prompt, rooms],
     });

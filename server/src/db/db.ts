@@ -1,9 +1,10 @@
+import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-http";
+import * as schema from "./schema";
 
-import { drizzle, type NeonHttpDatabase } from 'drizzle-orm/neon-http';
-import * as schema from './schema';
-import * as dotenv from 'dotenv';
-dotenv.config();
-
-const db: NeonHttpDatabase<typeof schema> = drizzle(process.env.DATABASE_URL!, { schema });
+const sql = neon(
+  "postgresql://neondb_owner:npg_chO5oBRfj1EC@ep-lingering-term-aip5iwgm-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+);
+const db = drizzle(sql, { schema });
 
 export default db;

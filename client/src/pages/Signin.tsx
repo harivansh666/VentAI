@@ -15,23 +15,31 @@ const Signin = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const {setAuth} = useAppStore();
+  const { setAuth } = useAppStore();
   const handleSignin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-   const response =  await axiosInstance.post("/auth/login", { email, password })
-if(response.status === 200){
-  setAuth(response.data.user.nickname, response.data.user.avatar)
-  
-  console.log(response.data.user.nickname, response.data.user.avatar)
+    const response = await axiosInstance.post("/auth/login", {
+      email,
+      password,
+    });
+    console.log("response", response.data);
+    if (response.status === 200) {
+      setAuth(
+        response.data.user.id,
+        response.data.user.nickname,
+        response.data.user.avatar,
+      );
 
-  toast({
-    title: "Success!",
-    description: "You've successfully signed in.",
-  });
-  navigate("/");
-}
+      console.log(response.data.user.nickname, response.data.user.avatar);
+
+      toast({
+        title: "Success!",
+        description: "You've successfully signed in.",
+      });
+      navigate("/");
+    }
   };
 
   return (
@@ -59,14 +67,18 @@ if(response.status === 200){
             Welcome Back <span className="text-primary italic">!</span>
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">
-            Ready for another session with <span className="text-primary font-semibold">VentAI</span>?
+            Ready for another session with{" "}
+            <span className="text-primary font-semibold">VentAI</span>?
           </p>
         </div>
 
         <div className="glass glass-border rounded-3xl p-8 shadow-2xl space-y-6">
           <form onSubmit={handleSignin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium text-muted-foreground ml-1">
+              <Label
+                htmlFor="email"
+                className="text-sm font-medium text-muted-foreground ml-1"
+              >
                 Email Address
               </Label>
               <div className="relative group">
@@ -84,7 +96,10 @@ if(response.status === 200){
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-medium text-muted-foreground ml-1">
+              <Label
+                htmlFor="password"
+                className="text-sm font-medium text-muted-foreground ml-1"
+              >
                 Password
               </Label>
               <div className="relative group">
@@ -108,14 +123,19 @@ if(response.status === 200){
             >
               <span className="relative z-10 flex items-center justify-center gap-2">
                 {isLoading ? "Signing in..." : "Sign In"}
-                {!isLoading && <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />}
+                {!isLoading && (
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                )}
               </span>
             </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             Don't have an account?{" "}
-            <Link to="/signup" className="text-primary font-semibold hover:underline transition-all">
+            <Link
+              to="/signup"
+              className="text-primary font-semibold hover:underline transition-all"
+            >
               Sign up
             </Link>
           </p>

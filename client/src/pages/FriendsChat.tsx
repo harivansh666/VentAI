@@ -9,9 +9,16 @@ import { Input } from "@/components/ui/input";
 import axiosInstance from "@/config/axios";
 
 const FriendsChat = () => {
-  const { activeFriendId, setActiveFriendId, nickname } = useAppStore();
+  const {
+    activeFriendId,
+    setActiveFriendId,
+    nickname,
+    onlineUsers,
+    socket,
+    userId,
+  } = useAppStore();
   const [searchQuery, setSearchQuery] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const [users, setUsers] = useState<any[]>([]);
@@ -28,6 +35,7 @@ const FriendsChat = () => {
       try {
         const res = await axiosInstance.get("/users");
         setUsers(res.data);
+        console.log("onlineUsers: ", onlineUsers);
       } catch (error) {
         console.error("Failed to fetch users:", error);
       } finally {
@@ -38,31 +46,55 @@ const FriendsChat = () => {
   }, []);
 
   useEffect(() => {
-    // For now we don't have message fetching for friends yet,
-    // but we can clear messages if friend changes
-    setMessages([]);
+    const fetchMessages = async () => {
+      if (!activeFriendId) return;
+      try {
+        const res = await axiosInstance.get(`/users/${activeFriendId}`);
+        setMessages(res.data);
+      } catch (error) {
+        console.error("Failed to fetch messages:", error);
+      }
+    };
+    fetchMessages();
   }, [activeFriendId]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewMessage = (newMessage: any) => {
+      // Check if the message belongs to the current open chat
+      const isFromActiveFriend =
+        newMessage.senderId.toString() === activeFriendId ||
+        newMessage.recipientId.toString() === activeFriendId;
+
+      if (isFromActiveFriend) {
+        setMessages((prev) => [...prev, newMessage]);
+      }
+    };
+
+    socket.on("new-message", handleNewMessage);
+
+    return () => {
+      socket.off("new-message", handleNewMessage);
+    };
+  }, [socket, activeFriendId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = (content: string) => {
+  const sendMessage = async (content: string) => {
     if (!activeFriendId) return;
-    const msg: Message = {
-      id: Date.now().toString(),
-      content,
-      sender: nickname,
-      timestamp: new Date(),
-      status: "sent",
-    };
-    setMessages((prev) => [...prev, msg]);
-
-    // Auto-update mock messages for persistence in session
-    if (!mockFriendMessages[activeFriendId]) {
-      mockFriendMessages[activeFriendId] = [];
+    try {
+      await axiosInstance.post("/users/message-sent", {
+        content,
+        receiverId: activeFriendId,
+      });
+      // We don't manually update state here because the socket will emit the message back to us
+      // and handleNewMessage will update the state to keep it in sync across tabs.
+    } catch (error) {
+      console.error("Failed to send message:", error);
     }
-    mockFriendMessages[activeFriendId].push(msg);
   };
 
   return (
@@ -110,6 +142,9 @@ const FriendsChat = () => {
                     <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center text-2xl">
                       {friend.avatar || "👤"}
                     </div>
+                    <div
+                      className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-background ${onlineUsers.includes(friend.id.toString()) ? "bg-green-500" : "bg-red-500"}`}
+                    ></div>
                   </div>
                   <div className="flex-1 min-w-0 text-left">
                     <div className="flex justify-between items-start mb-0.5">
@@ -154,7 +189,13 @@ const FriendsChat = () => {
                 <h3 className="font-semibold text-sm">
                   {activeFriend.nickname}
                 </h3>
-                <p className="text-[10px] text-online">online</p>
+                <p className="text-[10px] text-online">
+                  {onlineUsers.includes(activeFriend.id.toString()) ? (
+                    <span className="text-online">online</span>
+                  ) : (
+                    <span className="text-offline">offline</span>
+                  )}
+                </p>
               </div>
               <div className="flex gap-1">
                 <Button
@@ -180,11 +221,11 @@ const FriendsChat = () => {
                   messages.map((msg) => (
                     <div
                       key={msg.id}
-                      className={`flex ${msg.sender === nickname ? "justify-end" : "justify-start"}`}
+                      className={`flex ${msg.senderId.toString() === userId.toString() ? "justify-end" : "justify-start"}`}
                     >
                       <div
                         className={`max-w-[80%] rounded-2xl px-4 py-2 relative ${
-                          msg.sender === nickname
+                          msg.senderId.toString() === userId.toString()
                             ? "bg-primary text-primary-foreground rounded-tr-none"
                             : "bg-secondary text-secondary-foreground rounded-tl-none"
                         }`}
@@ -194,12 +235,12 @@ const FriendsChat = () => {
                           className={`flex items-center justify-end gap-1 mt-1 opacity-60`}
                         >
                           <span className="text-[9px]">
-                            {new Date(msg.timestamp).toLocaleTimeString([], {
+                            {new Date(msg.createdAt).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
                           </span>
-                          {msg.sender === nickname && (
+                          {msg.senderId.toString() === userId.toString() && (
                             <CheckCheck className="h-3 w-3" />
                           )}
                         </div>

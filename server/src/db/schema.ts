@@ -19,9 +19,7 @@ export const users = pgTable(
     avatar: text("avatar"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (table) => ({
-    emailIdx: uniqueIndex("users_email_idx").on(table.email),
-  }),
+  (table) => [uniqueIndex("users_email_idx").on(table.email)],
 );
 
 export const rooms = pgTable("rooms", {
@@ -45,17 +43,17 @@ export const messages = pgTable(
     personality: text("personality"), // comfort, mentor, savage
     createdAt: timestamp("created_at").defaultNow(),
   },
-  (table) => ({
-    roomIdIdx: index("messages_room_id_idx").on(table.roomId),
-    senderIdIdx: index("messages_sender_id_idx").on(table.senderId),
-    recipientIdIdx: index("messages_recipient_id_idx").on(table.recipientId),
+  (table) => [
+    index("messages_room_id_idx").on(table.roomId),
+    index("messages_sender_id_idx").on(table.senderId),
+    index("messages_recipient_id_idx").on(table.recipientId),
     // Composite index for "get DMs between two users sorted by time"
-    dmConversationIdx: index("messages_dm_idx").on(
+    index("messages_dm_idx").on(
       table.senderId,
       table.recipientId,
       table.createdAt,
     ),
-  }),
+  ],
 );
 
 export const moodLogs = pgTable("mood_logs", {
@@ -80,11 +78,11 @@ export const aiChatHistory = pgTable(
     moodAtTime: integer("mood_at_time"),
     createdAt: timestamp("created_at").defaultNow(),
   },
-  (table) => ({
-    userIdx: index("ai_chat_history_user_id_idx").on(table.userId),
-    userPersonalityIdx: index("ai_chat_history_user_personality_idx").on(
+  (table) => [
+    index("ai_chat_history_user_id_idx").on(table.userId),
+    index("ai_chat_history_user_personality_idx").on(
       table.userId,
       table.personality,
     ),
-  }),
+  ],
 );

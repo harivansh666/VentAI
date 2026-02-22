@@ -39,9 +39,13 @@ export interface AppState {
   // Auth
   nickname: string;
   avatar: string;
+  userId: string;
   isAuthenticated: boolean;
-  setAuth: (nickname: string, avatar: string) => void;
+  setAuth: (userId: string, nickname: string, avatar: string) => void;
   logout: () => void;
+
+  onlineUsers: string[];
+  setOnlineUsers: (users: string[]) => void;
 
   // Personality
   personality: Personality;
@@ -98,6 +102,8 @@ export const getRandomAvatar = () =>
 
 export const useAppStore = create<AppState>((set, get) => ({
   socket: null,
+  onlineUsers: [],
+  setOnlineUsers: (users: string[]) => set({ onlineUsers: users }),
   setSocket: (socket: Socket | null) => set({ socket }),
 
   connectSocket: () => {
@@ -105,8 +111,12 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     if (!isAuthenticated || get().socket?.connected) return;
 
-    const newSocket = socketConnection();
+    const newSocket = socketConnection(get().userId);
     set({ socket: newSocket });
+
+    newSocket.on("getOnlineUsers", (users: string[]) => {
+      set({ onlineUsers: users });
+    });
   },
   disconnectSocket: () => {
     if (!get().socket?.connected) get().socket?.disconnect();
@@ -115,8 +125,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   nickname: "",
   avatar: "",
   isAuthenticated: false,
-  setAuth: (nickname, avatar) =>
-    set({ nickname, avatar, isAuthenticated: true }),
+  userId: "",
+
+  setAuth: (userId, nickname, avatar) =>
+    set({ userId, nickname, avatar, isAuthenticated: true }),
 
   logout: () => {
     get().disconnectSocket();

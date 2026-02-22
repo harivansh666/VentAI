@@ -1,7 +1,8 @@
 import { type Request, type Response } from "express";
 import db from "../db/db";
-import { users } from "../db/schema";
-import { ne } from "drizzle-orm";
+import { messages, users } from "../db/schema";
+import { ne, or, and, eq, asc } from "drizzle-orm";
+import { getReceiverSocketIds, io } from "../sockets";
 
 export const getUsersForSidebar = async (req: Request, res: Response) => {
   try {
@@ -19,6 +20,71 @@ export const getUsersForSidebar = async (req: Request, res: Response) => {
     res.status(200).json(filteredUsers);
   } catch (error: any) {
     console.error("Error in getUsersForSidebar: ", error.message);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+export const messageSent = async (req: Request, res: Response) => {
+  const senderId = req.user;
+  const { content, receiverId } = req.body;
+
+  if (!content) {
+    return res.status(400).json({ error: "Message content required" });
+  }
+  try {
+    // message  save in db
+    const [result] = await db
+      .insert(messages)
+      .values({
+        senderId: Number(senderId),
+        recipientId: Number(receiverId),
+        content: content,
+      })
+      .returning();
+
+    const receiverSocketIds = getReceiverSocketIds(receiverId);
+    if (receiverSocketIds.length > 0) {
+      io.to(receiverSocketIds).emit("new-message", result);
+    }
+
+    // Also emit to sender (for multiple device sync)
+    const senderSocketIds = getReceiverSocketIds(senderId.toString());
+    if (senderSocketIds.length > 0) {
+      io.to(senderSocketIds).emit("new-message", result);
+    }
+
+    res.status(200).json(result);
+  } catch (error: any) {
+    console.error("Error in messageSent: ", error.message);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+export const getMessages = async (req: Request, res: Response) => {
+  try {
+    const { id: userToChatId } = req.params;
+    const senderId = req.user;
+
+    const chatMessages = await db
+      .select()
+      .from(messages)
+      .where(
+        or(
+          and(
+            eq(messages.senderId, senderId),
+            eq(messages.recipientId, Number(userToChatId)),
+          ),
+          and(
+            eq(messages.senderId, Number(userToChatId)),
+            eq(messages.recipientId, senderId),
+          ),
+        ),
+      )
+      .orderBy(asc(messages.createdAt));
+
+    res.status(200).json(chatMessages);
+  } catch (error: any) {
+    console.error("Error in getMessages: ", error.message);
     res.status(500).json({ error: "Internal server error" });
   }
 };

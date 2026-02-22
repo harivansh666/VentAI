@@ -9,23 +9,29 @@ export const signup = async (req: Request, res: Response) => {
   try {
     const { nickname, email, password } = req.body;
 
-    console.log(nickname, email, password)
-    
-    if (!nickname || !email || !password) {
-      return res.status(400).json({ error: "All fields are required" });
-    }
+    console.log(nickname, email, password);
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({ error: "Invalid email format" });
-    }
+    // if (!nickname || !email || !password) {
+    //   return res.status(400).json({ error: "All fields are required" });
+    // }
 
-    if (password.length < 6) {
-      return res.status(400).json({ error: "Password must be at least 6 characters long" });
-    }
+    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // if (!emailRegex.test(email)) {
+    //   return res.status(400).json({ error: "Invalid email format" });
+    // }
 
-    const [existingUser] = await db.select().from(users).where(eq(users.email, email));
+    // if (password.length < 6) {
+    //   return res
+    //     .status(400)
+    //     .json({ error: "Password must be at least 6 characters long" });
+    // }
 
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email));
+
+    console.log("existingUser", existingUser);
     if (existingUser) {
       return res.status(400).json({ error: "User already exists" });
     }
@@ -65,10 +71,25 @@ export const signup = async (req: Request, res: Response) => {
 
 export const login = async (req: Request, res: Response) => {
   try {
-    const {  email, password } = req.body;
-    const [user] = await db.select().from(users).where(eq(users.email, email));
+    const { email, password } = req.body;
 
-    const isPasswordCorrect = await bcrypt.compare(password, user?.password || "");
+    const [user] = await db
+      .select({
+        id: users.id,
+        password: users.password,
+        nickname: users.nickname,
+        email: users.email,
+        avatar: users.avatar,
+      })
+      .from(users)
+      .where(eq(users.email, email));
+
+    console.log(user);
+
+    const isPasswordCorrect = await bcrypt.compare(
+      password,
+      user?.password || "",
+    );
 
     if (!user || !isPasswordCorrect) {
       return res.status(400).json({ error: "Invalid email or password" });
