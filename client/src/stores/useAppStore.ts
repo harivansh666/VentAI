@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { Socket } from "socket.io-client";
+import { socketConnection } from "@/config/ws";
 
 export type Personality = "comfort" | "mentor" | "savage";
 
@@ -27,7 +29,13 @@ export interface MoodEntry {
   emoji: string;
 }
 
-interface AppState {
+export interface AppState {
+  // Socket
+  socket: Socket | null;
+  setSocket: (socket: Socket | null) => void;
+  connectSocket: () => void;
+  disconnectSocket: () => void;
+
   // Auth
   nickname: string;
   avatar: string;
@@ -88,13 +96,36 @@ const AVATARS = [
 export const getRandomAvatar = () =>
   AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
+  socket: null,
+  setSocket: (socket: Socket | null) => set({ socket }),
+
+  connectSocket: () => {
+    const { isAuthenticated } = get();
+
+    if (!isAuthenticated || get().socket?.connected) return;
+
+    const newSocket = socketConnection();
+    set({ socket: newSocket });
+  },
+  disconnectSocket: () => {
+    if (!get().socket?.connected) get().socket?.disconnect();
+    set({ socket: null });
+  },
   nickname: "",
   avatar: "",
   isAuthenticated: false,
   setAuth: (nickname, avatar) =>
     set({ nickname, avatar, isAuthenticated: true }),
-  logout: () => set({ nickname: "", avatar: "", isAuthenticated: false }),
+
+  logout: () => {
+    get().disconnectSocket();
+    set({
+      nickname: "",
+      avatar: "",
+      isAuthenticated: false,
+    });
+  },
 
   personality: "comfort",
   setPersonality: (p) => set({ personality: p }),

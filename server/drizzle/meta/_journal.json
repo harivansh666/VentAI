@@ -15,6 +15,27 @@
       "when": 1771699517495,
       "tag": "0001_sour_lizard",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1771741734394,
+      "tag": "0002_superb_blizzard",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1771751395914,
+      "tag": "0003_lively_puff_adder",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1771751601753,
+      "tag": "0004_mixed_switch",
+      "breakpoints": true
     }
   ]
 }

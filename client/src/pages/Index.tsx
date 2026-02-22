@@ -7,9 +7,18 @@ import MoodPage from "@/pages/MoodPage";
 import FriendsChat from "@/pages/FriendsChat";
 import MemeSwipe from "@/pages/MemeSwipe";
 import Signin from "./Signin";
+import { useEffect } from "react";
+import { socketConnection } from "@/config/ws";
 
 const Index = () => {
-  const { isAuthenticated, activeView, activeRoomId } = useAppStore();
+  const { isAuthenticated, activeView, activeRoomId, connectSocket } =
+    useAppStore();
+  console.log("isAuthenticated: ", isAuthenticated);
+  useEffect(() => {
+    if (isAuthenticated) {
+      connectSocket();
+    }
+  }, [isAuthenticated, activeRoomId]);
 
   if (!isAuthenticated) return <Signin />;
 

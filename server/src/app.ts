@@ -23,8 +23,10 @@ app.use(cookieParser());
 // Routes
 import authRoutes from "./routes/auth.routes";
 import aiChatRoutes from "./routes/aiChat.routes";
+import userRoutes from "./routes/user.routes";
 
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api", aiChatRoutes);
 
 app.get("/api/health", (req, res) => {
@@ -37,7 +39,7 @@ app.get("/api/health", (req, res) => {
 const httpServer: HttpServer = createServer(app);
 const io: SocketIOServer = new SocketIOServer(httpServer, {
   cors: {
-    origin: "http://localhost:8080", // Adjust for production
+    origin: "http://localhost:8080",
     methods: ["GET", "POST"],
     credentials: true,
   },

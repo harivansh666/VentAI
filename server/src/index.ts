@@ -3,7 +3,6 @@ import { setupSocketHandlers } from "./sockets";
 
 const PORT = process.env.PORT || 3000;
 
-// Setup Sockets
 setupSocketHandlers(io);
 
 httpServer.listen(PORT, () => {

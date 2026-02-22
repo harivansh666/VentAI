@@ -1,14 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { useAppStore, Message } from "@/stores/useAppStore";
 import { mockFriends, mockFriendMessages, Friend } from "@/lib/mockData";
-import ChatHeader from "@/components/layout/ChatHeader";
-import MessageBubble from "@/components/chat/MessageBubble";
 import MessageInput from "@/components/chat/MessageInput";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Search, MoreVertical, CheckCheck, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { motion, AnimatePresence } from "framer-motion";
+import axiosInstance from "@/config/axios";
 
 const FriendsChat = () => {
   const { activeFriendId, setActiveFriendId, nickname } = useAppStore();
@@ -16,18 +14,33 @@ const FriendsChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const filteredFriends = mockFriends.filter(f => 
-    f.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const [users, setUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const filteredFriends = users.filter((u) =>
+    u.nickname.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const activeFriend = mockFriends.find(f => f.id === activeFriendId);
+  const activeFriend = users.find((u) => u.id.toString() === activeFriendId);
 
   useEffect(() => {
-    if (activeFriendId && mockFriendMessages[activeFriendId]) {
-      setMessages(mockFriendMessages[activeFriendId]);
-    } else {
-      setMessages([]);
-    }
+    const fetchUsers = async () => {
+      try {
+        const res = await axiosInstance.get("/users");
+        setUsers(res.data);
+      } catch (error) {
+        console.error("Failed to fetch users:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUsers();
+  }, []);
+
+  useEffect(() => {
+    // For now we don't have message fetching for friends yet,
+    // but we can clear messages if friend changes
+    setMessages([]);
   }, [activeFriendId]);
 
   useEffect(() => {
@@ -44,10 +57,10 @@ const FriendsChat = () => {
       status: "sent",
     };
     setMessages((prev) => [...prev, msg]);
-    
+
     // Auto-update mock messages for persistence in session
     if (!mockFriendMessages[activeFriendId]) {
-        mockFriendMessages[activeFriendId] = [];
+      mockFriendMessages[activeFriendId] = [];
     }
     mockFriendMessages[activeFriendId].push(msg);
   };
@@ -55,7 +68,9 @@ const FriendsChat = () => {
   return (
     <div className="flex flex-1 h-screen bg-background overflow-hidden">
       {/* Friends List (WhatsApp Style) */}
-      <div className={`w-full md:w-80 flex flex-col border-r border-border ${activeFriendId ? 'hidden md:flex' : 'flex'}`}>
+      <div
+        className={`w-full md:w-80 flex flex-col border-r border-border ${activeFriendId ? "hidden md:flex" : "flex"}`}
+      >
         <div className="p-4 space-y-4 bg-card/30 backdrop-blur-md">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-display font-bold">Messages</h2>
@@ -65,8 +80,8 @@ const FriendsChat = () => {
           </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search friends..." 
+            <Input
+              placeholder="Search friends..."
               className="pl-9 bg-secondary/50 border-none rounded-xl"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -76,105 +91,138 @@ const FriendsChat = () => {
 
         <ScrollArea className="flex-1">
           <div className="p-2 space-y-1">
-            {filteredFriends.map((friend) => (
-              <button
-                key={friend.id}
-                onClick={() => setActiveFriendId(friend.id)}
-                className={`w-full flex items-center gap-3 p-3 rounded-2xl transition-all ${
-                  activeFriendId === friend.id 
-                    ? "bg-primary/10 ring-1 ring-primary/20" 
-                    : "hover:bg-secondary/50"
-                }`}
-              >
-                <div className="relative shrink-0">
-                  <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center text-2xl">
-                    {friend.avatar}
+            {loading ? (
+              <div className="flex justify-center p-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : filteredFriends.length > 0 ? (
+              filteredFriends.map((friend) => (
+                <button
+                  key={friend.id}
+                  onClick={() => setActiveFriendId(friend.id.toString())}
+                  className={`w-full flex items-center gap-3 p-3 rounded-2xl transition-all ${
+                    activeFriendId === friend.id.toString()
+                      ? "bg-primary/10 ring-1 ring-primary/20"
+                      : "hover:bg-secondary/50"
+                  }`}
+                >
+                  <div className="relative shrink-0">
+                    <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center text-2xl">
+                      {friend.avatar || "👤"}
+                    </div>
                   </div>
-                  {friend.status === "online" && (
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-online border-2 border-background rounded-full" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <div className="flex justify-between items-start mb-0.5">
-                    <p className="font-semibold text-sm truncate">{friend.name}</p>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">{friend.lastActive}</span>
+                  <div className="flex-1 min-w-0 text-left">
+                    <div className="flex justify-between items-start mb-0.5">
+                      <p className="font-semibold text-sm truncate">
+                        {friend.nickname}
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
+                      Tap to start chatting
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
-                    {friend.lastMessage}
-                  </p>
-                </div>
-                {friend.unreadCount ? (
-                  <div className="bg-primary text-primary-foreground text-[10px] font-bold h-5 min-w-5 flex items-center justify-center rounded-full px-1">
-                    {friend.unreadCount}
-                  </div>
-                ) : null}
-              </button>
-            ))}
+                </button>
+              ))
+            ) : (
+              <div className="text-center p-4 text-muted-foreground text-sm">
+                No users found
+              </div>
+            )}
           </div>
         </ScrollArea>
       </div>
 
       {/* Chat Area */}
-      <div className={`flex-1 flex flex-col bg-background relative ${!activeFriendId ? 'hidden md:flex' : 'flex'}`}>
+      <div
+        className={`flex-1 flex flex-col bg-background relative ${!activeFriendId ? "hidden md:flex" : "flex"}`}
+      >
         {activeFriend ? (
           <>
             <div className="p-4 flex items-center gap-3 border-b border-border bg-card/30 backdrop-blur-md">
-                <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="md:hidden" 
-                    onClick={() => setActiveFriendId(null)}
-                >
-                    <ArrowRight className="h-5 w-5 rotate-180" />
-                </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setActiveFriendId(null)}
+              >
+                <ArrowRight className="h-5 w-5 rotate-180" />
+              </Button>
               <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-xl">
-                {activeFriend.avatar}
+                {activeFriend.avatar || "👤"}
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-sm">{activeFriend.name}</h3>
-                <p className="text-[10px] text-online">{activeFriend.status}</p>
+                <h3 className="font-semibold text-sm">
+                  {activeFriend.nickname}
+                </h3>
+                <p className="text-[10px] text-online">online</p>
               </div>
               <div className="flex gap-1">
-                <Button variant="ghost" size="icon" className="h-9 w-9 opacity-70"><Search className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-9 w-9 opacity-70"><MoreVertical className="h-4 w-4" /></Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 opacity-70"
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 opacity-70"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
               </div>
             </div>
 
             <ScrollArea className="flex-1">
               <div className="p-6 space-y-6">
                 {messages.length > 0 ? (
-                    messages.map((msg) => (
-                        <div key={msg.id} className={`flex ${msg.sender === nickname ? 'justify-end' : 'justify-start'}`}>
-                            <div className={`max-w-[80%] rounded-2xl px-4 py-2 relative ${
-                                msg.sender === nickname 
-                                ? 'bg-primary text-primary-foreground rounded-tr-none' 
-                                : 'bg-secondary text-secondary-foreground rounded-tl-none'
-                            }`}>
-                                <p className="text-sm">{msg.content}</p>
-                                <div className={`flex items-center justify-end gap-1 mt-1 opacity-60`}>
-                                    <span className="text-[9px]">
-                                        {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
-                                    {msg.sender === nickname && <CheckCheck className="h-3 w-3" />}
-                                </div>
-                            </div>
+                  messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex ${msg.sender === nickname ? "justify-end" : "justify-start"}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-4 py-2 relative ${
+                          msg.sender === nickname
+                            ? "bg-primary text-primary-foreground rounded-tr-none"
+                            : "bg-secondary text-secondary-foreground rounded-tl-none"
+                        }`}
+                      >
+                        <p className="text-sm">{msg.content}</p>
+                        <div
+                          className={`flex items-center justify-end gap-1 mt-1 opacity-60`}
+                        >
+                          <span className="text-[9px]">
+                            {new Date(msg.timestamp).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          {msg.sender === nickname && (
+                            <CheckCheck className="h-3 w-3" />
+                          )}
                         </div>
-                    ))
-                ) : (
-                    <div className="flex flex-col items-center justify-center h-full opacity-30 mt-20">
-                        <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center text-4xl mb-4">💬</div>
-                        <p>No messages yet. Start the conversation!</p>
+                      </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-full opacity-30 mt-20">
+                    <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center text-4xl mb-4">
+                      💬
+                    </div>
+                    <p>No messages yet. Start the conversation!</p>
+                  </div>
                 )}
                 <div ref={bottomRef} />
               </div>
             </ScrollArea>
 
             <div className="p-4 bg-card/10">
-                <MessageInput 
-                    onSend={sendMessage} 
-                    placeholder="Type a message..." 
-                />
+              <MessageInput
+                onSend={sendMessage}
+                placeholder="Type a message..."
+              />
             </div>
           </>
         ) : (
@@ -182,8 +230,13 @@ const FriendsChat = () => {
             <div className="w-24 h-24 bg-secondary/50 rounded-full flex items-center justify-center text-5xl mb-6 ai-glow">
               🤝
             </div>
-            <h3 className="text-xl font-display font-medium mb-2">Select a friend to start chatting</h3>
-            <p className="max-w-xs text-center text-sm">Connect with your college besties anonymously or jump into their vibes!</p>
+            <h3 className="text-xl font-display font-medium mb-2">
+              Select a friend to start chatting
+            </h3>
+            <p className="max-w-xs text-center text-sm">
+              Connect with your college besties anonymously or jump into their
+              vibes!
+            </p>
           </div>
         )}
       </div>

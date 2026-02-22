@@ -45,13 +45,15 @@ export const aiChatHistoryController = async (
 ): Promise<Response> => {
   try {
     const userId = req.user;
-    console.log(userId);
+    console.log("Fetching history for userId:", userId);
+
     const chatMessages = await db.query.messages.findMany({
       where: (m, { eq, and, isNull }) =>
         and(eq(m.userId, userId as number), isNull(m.roomId)),
       orderBy: (m, { asc }) => [asc(m.createdAt)],
     });
-    console.log(chatMessages);
+
+    console.log("Found messages count:", chatMessages.length);
     return res.status(200).json({ messages: chatMessages });
   } catch (error) {
     console.error("AI Chat History Error:", error);
