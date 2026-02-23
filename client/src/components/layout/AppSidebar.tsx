@@ -1,11 +1,16 @@
 import { motion } from "framer-motion";
-import { useAppStore, Personality } from "@/stores/useAppStore";
+import {
+  useAppStore,
+  Personality,
+  getRandomAvatar,
+} from "@/stores/useAppStore";
 import { mockRooms } from "@/lib/mockData";
 import { MessageCircle, BarChart3, Plus, LogOut, Bot } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
 
 const personalityColors: Record<Personality, string> = {
   comfort: "bg-comfort/20 text-comfort",
@@ -16,7 +21,6 @@ const personalityColors: Record<Personality, string> = {
 const AppSidebar = () => {
   const {
     nickname,
-    avatar,
     activeView,
     setActiveView,
     activeRoomId,
@@ -24,6 +28,8 @@ const AppSidebar = () => {
     personality,
     logout,
   } = useAppStore();
+
+  const [avatar, setAvatar] = useState(getRandomAvatar());
 
   return (
     <motion.aside

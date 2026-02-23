@@ -1,19 +1,44 @@
 import { useState, useRef } from "react";
-import { Send, Smile } from "lucide-react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface MessageInputProps {
   onSend: (message: string) => void;
+  onTyping?: () => void;
+  onStopTyping?: () => void;
   disabled?: boolean;
   placeholder?: string;
 }
 
-const MessageInput = ({ onSend, disabled, placeholder = "type something..." }: MessageInputProps) => {
+const MessageInput = ({
+  onSend,
+  onTyping,
+  onStopTyping,
+  disabled,
+  placeholder = "type something...",
+}: MessageInputProps) => {
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setValue(e.target.value);
+
+    // Emit typing event
+    onTyping?.();
+
+    // Reset stop-typing debounce timer (1.5s after last keystroke)
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      onStopTyping?.();
+    }, 1500);
+  };
 
   const handleSend = () => {
     if (!value.trim() || disabled) return;
+    // Clear typing state on send
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    onStopTyping?.();
     onSend(value.trim());
     setValue("");
     inputRef.current?.focus();
@@ -32,7 +57,7 @@ const MessageInput = ({ onSend, disabled, placeholder = "type something..." }: M
         <textarea
           ref={inputRef}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}

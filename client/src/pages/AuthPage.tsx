@@ -7,7 +7,7 @@
 
 // const AuthPage = () => {
 //   const [nickname, setNickname] = useState("");
-//   const [avatar, setAvatar] = useState(getRandomAvatar());
+//   const [avatar, setAvatar] = useState(());
 //   const setAuth = useAppStore((s) => s.setAuth);
 
 //   const rerollAvatar = () => setAvatar(getRandomAvatar());

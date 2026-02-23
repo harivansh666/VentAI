@@ -50,6 +50,21 @@ export const setupSocketHandlers = (ioInstance: Server) => {
       },
     );
 
+    // Handle typing indicator
+    socket.on("typing", ({ receiverId }: { receiverId: string }) => {
+      const receiverSockets = getReceiverSocketIds(receiverId);
+      if (receiverSockets.length > 0) {
+        io.to(receiverSockets).emit("user-typing", { senderId: userId });
+      }
+    });
+
+    socket.on("stop-typing", ({ receiverId }: { receiverId: string }) => {
+      const receiverSockets = getReceiverSocketIds(receiverId);
+      if (receiverSockets.length > 0) {
+        io.to(receiverSockets).emit("user-stop-typing", { senderId: userId });
+      }
+    });
+
     socket.on("disconnect", () => {
       console.log(`👋 User disconnected: ${socket.id}`);
 

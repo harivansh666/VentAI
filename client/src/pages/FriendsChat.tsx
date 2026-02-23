@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Search, MoreVertical, CheckCheck, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import axiosInstance from "@/config/axios";
+import UserTypingIndicator from "@/components/chat/UserTypingIndicator";
 
 const FriendsChat = () => {
   const {
@@ -17,6 +18,8 @@ const FriendsChat = () => {
     socket,
     userId,
   } = useAppStore();
+  const [isPending, setIsPending] = useState(false);
+  const [friendIsTyping, setFriendIsTyping] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [messages, setMessages] = useState<any[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -62,20 +65,32 @@ const FriendsChat = () => {
     if (!socket) return;
 
     const handleNewMessage = (newMessage: any) => {
-      // Check if the message belongs to the current open chat
       const isFromActiveFriend =
         newMessage.senderId.toString() === activeFriendId ||
         newMessage.recipientId.toString() === activeFriendId;
 
       if (isFromActiveFriend) {
         setMessages((prev) => [...prev, newMessage]);
+        setIsPending(false);
       }
     };
 
+    const handleUserTyping = ({ senderId }: { senderId: string }) => {
+      if (senderId === activeFriendId) setFriendIsTyping(true);
+    };
+
+    const handleUserStopTyping = ({ senderId }: { senderId: string }) => {
+      if (senderId === activeFriendId) setFriendIsTyping(false);
+    };
+
     socket.on("new-message", handleNewMessage);
+    socket.on("user-typing", handleUserTyping);
+    socket.on("user-stop-typing", handleUserStopTyping);
 
     return () => {
       socket.off("new-message", handleNewMessage);
+      socket.off("user-typing", handleUserTyping);
+      socket.off("user-stop-typing", handleUserStopTyping);
     };
   }, [socket, activeFriendId]);
 
@@ -90,11 +105,19 @@ const FriendsChat = () => {
         content,
         receiverId: activeFriendId,
       });
-      // We don't manually update state here because the socket will emit the message back to us
-      // and handleNewMessage will update the state to keep it in sync across tabs.
     } catch (error) {
       console.error("Failed to send message:", error);
     }
+  };
+
+  const handleTyping = () => {
+    if (!socket || !activeFriendId) return;
+    socket.emit("typing", { receiverId: activeFriendId });
+  };
+
+  const handleStopTyping = () => {
+    if (!socket || !activeFriendId) return;
+    socket.emit("stop-typing", { receiverId: activeFriendId });
   };
 
   return (
@@ -220,7 +243,7 @@ const FriendsChat = () => {
                 {messages.length > 0 ? (
                   messages.map((msg) => (
                     <div
-                      key={msg.id}
+                      key={msg.id ?? msg.createdAt}
                       className={`flex ${msg.senderId.toString() === userId.toString() ? "justify-end" : "justify-start"}`}
                     >
                       <div
@@ -255,6 +278,7 @@ const FriendsChat = () => {
                     <p>No messages yet. Start the conversation!</p>
                   </div>
                 )}
+                {friendIsTyping && <UserTypingIndicator />}
                 <div ref={bottomRef} />
               </div>
             </ScrollArea>
@@ -262,6 +286,8 @@ const FriendsChat = () => {
             <div className="p-4 bg-card/10">
               <MessageInput
                 onSend={sendMessage}
+                onTyping={handleTyping}
+                onStopTyping={handleStopTyping}
                 placeholder="Type a message..."
               />
             </div>

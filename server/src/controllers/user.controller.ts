@@ -32,28 +32,43 @@ export const messageSent = async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Message content required" });
   }
   try {
-    // message  save in db
-    const [result] = await db
-      .insert(messages)
-      .values({
-        senderId: Number(senderId),
-        recipientId: Number(receiverId),
-        content: content,
-      })
-      .returning();
+    const optimisticMessage = {
+      content,
+      senderId: Number(senderId),
+      recipientId: Number(receiverId),
+      isAI: false,
+      createdAt: new Date(),
+    };
 
     const receiverSocketIds = getReceiverSocketIds(receiverId);
     if (receiverSocketIds.length > 0) {
-      io.to(receiverSocketIds).emit("new-message", result);
+      io.to(receiverSocketIds).emit("new-message", optimisticMessage);
     }
-
-    // Also emit to sender (for multiple device sync)
     const senderSocketIds = getReceiverSocketIds(senderId.toString());
     if (senderSocketIds.length > 0) {
-      io.to(senderSocketIds).emit("new-message", result);
+      io.to(senderSocketIds).emit("new-message", optimisticMessage);
     }
 
-    res.status(200).json(result);
+    db.insert(messages)
+      .values({
+        senderId: Number(senderId),
+        recipientId: Number(receiverId),
+        content,
+      })
+      .returning()
+      .then(([saved]) => {
+        if (receiverSocketIds.length > 0) {
+          io.to(receiverSocketIds).emit("message-saved", saved);
+        }
+        if (senderSocketIds.length > 0) {
+          io.to(senderSocketIds).emit("message-saved", saved);
+        }
+      })
+      .catch((err) => {
+        console.error("Background DB save failed:", err.message);
+      });
+
+    res.status(200).json(optimisticMessage);
   } catch (error: any) {
     console.error("Error in messageSent: ", error.message);
     res.status(500).json({ error: "Internal server error" });
